@@ -1,71 +1,67 @@
-from langraph.graph import StateGraph , START , END
-from typing import TypedDict
 
+import { StateGraph, START, END, StateSchema } from "@langchain/langgraph";
+import * as z from "zod";
 
-// define the state
-class BMIState(TypeDict){
+// 1. Define the state structure
+const BMIState = new StateSchema({
+  weight_kg: z.number(),
+  height_m: z.number(),
+  bmi: z.number().optional(),
+  category: z.string().optional(),
+});
 
-    "weights_kg" : float,
-    "height_m" : float,
-    "bmi" : float,
-    "category":str
+// 2. Node 1: Calculate BMI
+function calculateBMI(state) {
+  const weight = state.weight_kg;
+  const height = state.height_m;
 
+  const bmi = weight / (height ** 2);
+
+  return {
+    bmi: Number(bmi.toFixed(2)),
+  };
 }
 
+// 3. Node 2: Label BMI
+function labelBMI(state) {
+  const bmi = state.bmi;
 
-def calculate_bmi(state : BMIState) -> BMIState{
+  let category;
 
-    "weight": state["weights"];
-    "height" : state [hieghts_m]
-    
-    
-    bmi = weight/(height**2);
+  if (bmi < 18.5) {
+    category = "Underweight";
+  } else if (bmi < 25) {
+    category = "Normal weight";
+  } else if (bmi < 30) {
+    category = "Overweight";
+  } else {
+    category = "Obese";
+  }
 
-    state['bmi'] = round(bmi,2);
-
-
-    return state;
-
+  return { category };
 }
 
+// 4. Create the graph
+const graph = new StateGraph(BMIState);
 
-def labelBMI(state: BMIstate) ->NBMI state 
+// 5. Add nodes
+graph.addNode("calculate_bmi", calculateBMI);
+graph.addNode("label_bmi", labelBMI);
 
+// 6. Add edges
+graph.addEdge(START, "calculate_bmi");
+graph.addEdge("calculate_bmi", "label_bmi");
+graph.addEdge("label_bmi", END);
 
- bmi = syate('bmi');
+// 7. Compile the graph
+const workflow = graph.compile();
 
- if(bmi<18.5){
-    stte["category"] = underflow;
- }
+// 8. Execute the graph
+const initialState = {
+  weight_kg: 80,
+  height_m: 1.73,
+};
 
- if(18.5<=bmi<=25){
-    state[category]
- }
+const finalState = await workflow.invoke(initialState);
 
-
-
-
-
-
-// define ur graph
-graph = StateGrapgh(BMIState);
-
-// add nodes to ur graph
-graph.add_node('calculate_bmi', calculate bmi);
-graph.add_node('label_bmi', label bmi);
-
-
-// add edges to ur graph 
-grapsh.add_edge(START, 'calculate _bmi');
-grapsh.add_edge('calculate _bmi',END);
-graph .add edge (label,bmi, END);
-
-
-// compile the graph 
-workflow= grapfh.compile()
-
-// execite the graph 
-initaikl state = {"weights": 80 , heights=:1.73 }
-workflow.invoke(workflow.invoke(initial_state ))
-
-return  final state;
+console.log("Final BMI State:", finalState);
